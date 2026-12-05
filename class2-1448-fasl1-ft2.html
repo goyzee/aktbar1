@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الاختبار الإلكتروني</title>
+
+<!-- ============================================================
+     قالب الاختبار الإلكتروني — نسخة تعمل دون اتصال بالإنترنت 100%
+     ============================================================
+     ✦ لا يحتاج أي اتصال: محرك المعادلات مدمج داخل الملف نفسه
+     ✦ يعمل على الجوال والكمبيوتر (تصميم متجاوب)
+     ✦ تغذية راجعة فورية (صحيح / خطأ) مع شرح اختياري
+     ✦ دعم المعادلات الرياضية (عربي وإنجليزي) — انظر الرموز المدعومة بالأسفل
+     ✦ دعم الصور (روابط، Base64، أو SVG مضمّن) للرسوم البيانية وغيرها
+     ✦ إعادة الاختبار مع خلط الأسئلة والخيارات
+     ✦ مراجعة الإجابات في نهاية الاختبار
+     ✦ لإضافة أسئلة: انتقل إلى قسم QUESTIONS بالأسفل
+       أو انسخ "برومبت الذكاء الاصطناعي" الجاهز هناك.
+
+     ⚠️ ملاحظة للصور دون اتصال:
+     - الروابط الخارجية (https://...) تحتاج إنترنت عند العرض.
+     - للعمل دون اتصال كليًا استخدم صورة Base64:
+       image: "data:image/png;base64,iVBORw0KG..."
+       (يمكن تحويل أي صورة إلى Base64 من مواقع التحويل أو من أي
+       برنامج ذكاء اصطناعي بطلب: "حوّل هذه الصورة إلى Base64 data URI")
+     ============================================================ -->
+
+<style>
+  :root{
+    --bg:        #F2F5F4;   /* خلفية الصفحة */
+    --card:      #FFFFFF;   /* خلفية البطاقات */
+    --ink:       #14302B;   /* لون النص الأساسي */
+    --muted:     #5E7672;   /* نص ثانوي */
+    --primary:   #0E6B5C;   /* اللون الرئيسي (أخضر معتمد) */
+    --primary-2: #0A574B;
+    --correct:   #1E8E5A;   /* لون الإجابة الصحيحة */
+    --correct-bg:#E7F6EE;
+    --wrong:     #C0392B;   /* لون الإجابة الخاطئة */
+    --wrong-bg:  #FBEAE7;
+    --accent:    #D9A441;   /* لمسة ذهبية للتقدم والنتيجة */
+    --line:      #DCE5E2;
+    --radius:    14px;
+    --shadow: 0 4px 18px rgba(20,48,43,.08);
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    font-family:"Segoe UI", Tahoma, "Noto Sans Arabic", "Geeza Pro", sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.8;
+    min-height:100vh;
+    padding:16px;
+    display:flex; justify-content:center; align-items:flex-start;
+  }
+  .app{ width:100%; max-width:680px; }
+
+  /* ---------- الترويسة ---------- */
+  header.quiz-head{
+    background:var(--primary);
+    color:#fff;
+    border-radius:var(--radius);
+    padding:20px 22px;
+    box-shadow:var(--shadow);
+    margin-bottom:14px;
+  }
+  header.quiz-head h1{ font-size:1.25rem; font-weight:700; }
+  header.quiz-head p{ font-size:.9rem; opacity:.85; margin-top:4px; }
+
+  /* ---------- شريط التقدم ---------- */
+  .progress-wrap{
+    background:var(--card);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:12px 16px;
+    margin-bottom:14px;
+    display:flex; align-items:center; gap:12px;
+    font-size:.85rem; color:var(--muted);
+  }
+  .bar{ flex:1; height:8px; background:var(--line); border-radius:99px; overflow:hidden; }
+  .bar > span{
+    display:block; height:100%; width:0;
+    background:linear-gradient(90deg, var(--primary), var(--accent));
+    border-radius:99px;
+    transition:width .35s ease;
+  }
+  .counter{ white-space:nowrap; font-weight:500; }
+
+  /* ---------- بطاقة السؤال ---------- */
+  .card{
+    background:var(--card);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:22px;
+  }
+  .q-text{ font-size:1.08rem; font-weight:500; margin-bottom:14px; }
+  .q-image{
+    display:block; max-width:100%; height:auto;
+    border:1px solid var(--line); border-radius:10px;
+    margin:0 auto 16px;
+    background:#fff;
+  }
+  .options{ display:flex; flex-direction:column; gap:10px; }
+  button.opt{
+    font:inherit; text-align:start;
+    background:#FBFDFC;
+    border:1.5px solid var(--line);
+    border-radius:10px;
+    padding:12px 14px;
+    cursor:pointer;
+    display:flex; align-items:flex-start; gap:10px;
+    transition:border-color .15s, background .15s, transform .08s;
+    color:var(--ink);
+  }
+  button.opt:hover:not(:disabled){ border-color:var(--primary); background:#F2FAF7; }
+  button.opt:active:not(:disabled){ transform:scale(.99); }
+  button.opt:focus-visible{ outline:3px solid var(--accent); outline-offset:2px; }
+  button.opt:disabled{ cursor:default; opacity:.92; }
+  .opt .key{
+    flex-shrink:0;
+    width:26px; height:26px;
+    border-radius:8px;
+    background:var(--line);
+    color:var(--ink);
+    display:flex; align-items:center; justify-content:center;
+    font-size:.8rem; font-weight:700;
+    margin-top:2px;
+  }
+  button.opt.is-correct{ border-color:var(--correct); background:var(--correct-bg); }
+  button.opt.is-correct .key{ background:var(--correct); color:#fff; }
+  button.opt.is-wrong{ border-color:var(--wrong); background:var(--wrong-bg); }
+  button.opt.is-wrong .key{ background:var(--wrong); color:#fff; }
+
+  /* ---------- التغذية الراجعة ---------- */
+  .feedback{
+    margin-top:16px;
+    border-radius:10px;
+    padding:14px 16px;
+    font-size:.95rem;
+    display:none;
+    animation:pop .25s ease;
+  }
+  .feedback.show{ display:block; }
+  .feedback.ok{ background:var(--correct-bg); border:1.5px solid var(--correct); color:#14532D; }
+  .feedback.no{ background:var(--wrong-bg); border:1.5px solid var(--wrong); color:#7B241C; }
+  .feedback .fb-title{ font-weight:700; display:flex; align-items:center; gap:8px; }
+  .feedback .fb-explain{ margin-top:6px; color:var(--ink); }
+  @keyframes pop{ from{ opacity:0; transform:translateY(6px);} to{ opacity:1; transform:none;} }
+  @media (prefers-reduced-motion: reduce){
+    .feedback{ animation:none; } .bar > span{ transition:none; }
+  }
+
+  /* ---------- الأزرار ---------- */
+  .actions{ margin-top:16px; display:flex; gap:10px; flex-wrap:wrap; }
+  .btn{
+    font:inherit; font-weight:700;
+    border:none; border-radius:10px;
+    padding:12px 22px;
+    cursor:pointer;
+    transition:background .15s, transform .08s;
+  }
+  .btn:active{ transform:scale(.98); }
+  .btn:focus-visible{ outline:3px solid var(--accent); outline-offset:2px; }
+  .btn-primary{ background:var(--primary); color:#fff; }
+  .btn-primary:hover{ background:var(--primary-2); }
+  .btn-ghost{ background:transparent; color:var(--primary); border:1.5px solid var(--primary); }
+  .btn-ghost:hover{ background:#F2FAF7; }
+  .hidden{ display:none !important; }
+
+  /* ---------- شاشة النتيجة ---------- */
+  .result-score{ text-align:center; padding:10px 0 18px; }
+  .result-score .big{ font-size:3rem; font-weight:700; color:var(--primary); }
+  .result-score .big small{ font-size:1.3rem; color:var(--muted); font-weight:500; }
+  .result-score .msg{ font-size:1.05rem; margin-top:4px; }
+  .result-score .pct{ color:var(--accent); font-weight:700; }
+  .review h2{ font-size:1rem; margin:18px 0 10px; color:var(--muted); font-weight:700; }
+  .review-item{
+    border:1.5px solid var(--line);
+    border-radius:10px;
+    padding:12px 14px;
+    margin-bottom:10px;
+    font-size:.92rem;
+  }
+  .review-item.good{ border-color:var(--correct); }
+  .review-item.bad{ border-color:var(--wrong); }
+  .review-item .rq{ font-weight:700; margin-bottom:4px; }
+  .review-item .ra{ color:var(--muted); }
+  .review-item .ra b.ok{ color:var(--correct); }
+  .review-item .ra b.no{ color:var(--wrong); }
+  .review-item img{ max-width:160px; border-radius:8px; border:1px solid var(--line); display:block; margin:6px 0; background:#fff; }
+
+  footer.note{ text-align:center; font-size:.78rem; color:var(--muted); margin-top:18px; }
+
+  /* ---------- محرك المعادلات المدمج (يعمل دون اتصال) ---------- */
+  .math{
+    display:inline-block;
+    direction:ltr; unicode-bidi:isolate;
+    font-family:"Cambria Math","STIX Two Math",Cambria,Georgia,serif;
+    padding:0 2px;
+    white-space:nowrap;
+    vertical-align:middle;
+  }
+  .math.mdisplay{
+    display:block; text-align:center;
+    margin:10px auto; font-size:1.15em;
+    white-space:normal;
+  }
+  .math i{ font-style:italic; padding:0 .5px; }
+  .math sup, .math sub{ line-height:1; font-size:.72em; }
+  .mfrac{
+    display:inline-flex; flex-direction:column;
+    vertical-align:middle; text-align:center;
+    margin:0 2px; line-height:1.25; font-size:.95em;
+  }
+  .mnum{ border-bottom:1.5px solid currentColor; padding:0 5px 1px; }
+  .mden{ padding:1px 5px 0; }
+  .msqrt{ display:inline-flex; align-items:stretch; vertical-align:middle; margin:0 1px; }
+  .mrad{ font-size:1.15em; line-height:1.3; align-self:flex-end; }
+  .mroot{ font-size:.65em; align-self:flex-start; margin-left:-2px; }
+  .mbody{ border-top:1.6px solid currentColor; padding:1px 3px 0; }
+  .mtext{ font-family:inherit; font-style:normal; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="quiz-head">
+    <h1 id="quizTitle"></h1>
+    <p id="quizDesc"></p>
+  </header>
+
+  <div class="progress-wrap" id="progressWrap">
+    <span class="counter" id="counter"></span>
+    <div class="bar"><span id="barFill"></span></div>
+    <span class="counter" id="scoreLive"></span>
+  </div>
+
+  <!-- بطاقة السؤال -->
+  <main class="card" id="quizCard">
+    <div class="q-text" id="qText"></div>
+    <img class="q-image hidden" id="qImage" alt="صورة توضيحية للسؤال">
+    <div class="options" id="options"></div>
+
+    <div class="feedback" id="feedback" role="status" aria-live="polite">
+      <div class="fb-title" id="fbTitle"></div>
+      <div class="fb-explain" id="fbExplain"></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary hidden" id="nextBtn">السؤال التالي ←</button>
+    </div>
+  </main>
+
+  <!-- شاشة النتيجة -->
+  <main class="card hidden" id="resultCard">
+    <div class="result-score">
+      <div class="big"><span id="finalScore"></span><small> / <span id="finalTotal"></span></small></div>
+      <div class="msg"><span class="pct" id="finalPct"></span> — <span id="finalMsg"></span></div>
+    </div>
+    <div class="actions" style="justify-content:center">
+      <button class="btn btn-primary" id="retryBtn">🔄 إعادة الاختبار</button>
+      <button class="btn btn-ghost" id="reviewBtn">مراجعة الإجابات</button>
+    </div>
+    <div class="review hidden" id="reviewBox">
+      <h2>مراجعة الأسئلة</h2>
+      <div id="reviewList"></div>
+    </div>
+  </main>
+
+  <footer class="note">مبني على نماذج اختبار الفترة الثانية للصف الثاني متوسط · ١٤٤٨هـ · جميع الصور مضمنة للعمل دون اتصال</footer>
+</div>
+
+<script>
+/* ==================================================================
+   ⚙️ الإعدادات العامة — عدّل ما تشاء
+   ================================================================== */
+const CONFIG = {
+  title: "اختبار الفترة الثانية — رياضيات ثاني متوسط (الفصل الأول ١٤٤٨هـ)",       // عنوان الاختبار
+  description: "أسئلة فريدة من النماذج المرجعية مع شرح وتصحيح فوري — يعمل دون إنترنت.",
+  shuffleQuestions: true,    // خلط ترتيب الأسئلة عند كل محاولة
+  shuffleOptions:   true,    // خلط ترتيب الخيارات داخل كل سؤال
+  showExplanation:  true,    // عرض الشرح بعد الإجابة (إن وُجد)
+  arabicDigits:     true,    // عرض الأرقام (العداد والنتيجة) بالأرقام العربية المشرقية ٠١٢٣
+  passMark:         50       // النسبة المئوية لاعتبار النتيجة "ناجحة" في رسالة النهاية
+};
+
+/* ==================================================================
+   🖼️ مثال: رسم بياني SVG مضمّن داخل الملف (يعمل دون اتصال)
+   يمكنك حذفه أو استبداله بصور Base64 الخاصة بك
+   ================================================================== */
+const SAMPLE_CHART = "data:image/svg+xml;utf8," + encodeURIComponent(
+  "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 220'>" +
+  "<rect width='340' height='220' fill='white'/>" +
+  "<line x1='45' y1='185' x2='315' y2='185' stroke='#14302B' stroke-width='2'/>" +
+  "<line x1='45' y1='185' x2='45' y2='20' stroke='#14302B' stroke-width='2'/>" +
+  "<text x='320' y='200' font-size='15' font-family='sans-serif'>س</text>" +
+  "<text x='25' y='20' font-size='15' font-family='sans-serif'>ص</text>" +
+  "<circle cx='70'  cy='168' r='5' fill='#0E6B5C'/>" +
+  "<circle cx='105' cy='150' r='5' fill='#0E6B5C'/>" +
+  "<circle cx='140' cy='128' r='5' fill='#0E6B5C'/>" +
+  "<circle cx='175' cy='115' r='5' fill='#0E6B5C'/>" +
+  "<circle cx='210' cy='88'  r='5' fill='#0E6B5C'/>" +
+  "<circle cx='245' cy='70'  r='5' fill='#0E6B5C'/>" +
+  "<circle cx='280' cy='45'  r='5' fill='#0E6B5C'/>" +
+  "<line x1='58' y1='178' x2='295' y2='35' stroke='#D9A441' stroke-width='2' stroke-dasharray='6 4'/>" +
+  "</svg>"
+);
+
+/* ==================================================================
+   📝 بنك الأسئلة — أضف أسئلتك هنا
+   ==================================================================
+   صيغة كل سؤال (انسخ القالب وعدّله):
+
+   {
+     question: "نص السؤال — يدعم المعادلات بين علامتي $ مثل: $x^2 + 5$",
+     image: "",                  // اختياري: Base64 أو SVG مضمّن أو رابط
+     options: ["خيار ١", "خيار ٢", "خيار ٣", "خيار ٤"],   // من ٢ إلى ٦ خيارات
+     answer: 0,                  // رقم الإجابة الصحيحة (يبدأ العد من 0)
+     explanation: "شرح اختياري يظهر بعد الإجابة"
+   },
+
+   💡 المعادلات — الرموز المدعومة في المحرك المدمج (دون اتصال):
+   ──────────────────────────────────────────────────────────────
+   الكسور:        \frac{البسط}{المقام}        →  كسر فوق بعضه
+   الجذور:        \sqrt{16}  أو  \sqrt[3]{27}  →  جذر تربيعي أو نوني
+   الأسس:         x^2  أو  x^{10}              →  أُس مرفوع
+   المؤشر السفلي: a_1  أو  a_{n+1}
+   نص عادي داخل المعادلة: \text{كلمة}
+   الرموز: \times ÷\div ±\pm ·\cdot ≤\le ≥\ge ≠\ne ≈\approx ∞\infty
+           π\pi θ\theta α\alpha β\beta Δ\Delta Σ\sum ∫\int °\degree
+           →\to ∈\in ∪\cup ∩\cap ∠\angle △\triangle ⊥\perp ∥\parallel
+   الدوال: \sin \cos \tan \log \ln \lim
+   - معادلة في سطر مستقل: استخدم $$ ... $$
+   - الرموز العربية: اكتبها نصاً عادياً خارج علامات $ :
+     س، ص، جا، جتا، ظا، نها، د(س)... وتُعرض بشكل سليم
+   - ⚠️ مهم: داخل النصوص البرمجية اكتب الشرطة المائلة مرتين:
+     "\\frac{1}{2}" وليس "\frac{1}{2}"
+
+   🤖 برومبت جاهز لأي برنامج ذكاء اصطناعي (ChatGPT, Claude, Gemini...):
+   ──────────────────────────────────────────────────────────────
+   انسخ النص التالي والصقه مع المحتوى الدراسي:
+
+   «أنشئ لي أسئلة اختيار من متعدد باللغة العربية من المحتوى المرفق،
+   وأخرجها بصيغة JavaScript Array بهذا الشكل بالضبط دون أي شرح إضافي:
+   { question: "نص السؤال", image: "", options: ["أ","ب","ج","د"],
+     answer: 0, explanation: "الشرح" },
+   حيث answer هو رقم الخيار الصحيح بدءاً من الصفر.
+   إذا احتوى السؤال على معادلات فاستخدم LaTeX بين علامتي $ مقتصراً
+   على: \\frac \\sqrt الأسس ^ والمؤشرات _ والرموز الشائعة
+   (\\times \\div \\pm \\le \\ge \\ne \\pi)، مع كتابة الشرطة
+   المائلة مرتين \\ داخل النصوص.»
+
+   ثم الصق الناتج داخل المصفوفة QUESTIONS أدناه.
+   ────────────────────────────────────────────────────────────── */
+const QUESTIONS = [{"question":"ثمن الدفتر ٤ ريالات. هل يتناسب ثمن الدفاتر مع عددها؟","options":["نعم","لا","فقط عند شراء دفتر واحد","لا يمكن تحديد ذلك"],"answer":0,"explanation":"النسبة بين الثمن والعدد تظل ٤ ريالات لكل دفتر.","image":"","sourcePage":2},{"question":"قطع وليد ١٢ سم في ٣ ساعات. ما معدل قطعه؟","options":["٤ سم/ساعة","٣ سم/ساعة","٦ سم/ساعة","١٢ سم/ساعة"],"answer":0,"explanation":"معدل الوحدة = ١٢ ÷ ٣ = ٤ سم/ساعة.","image":"","sourcePage":2},{"question":"ما عامل المقياس في مقياس الرسم ١ سم يقابل ٦ سم؟","options":["١/٦","٦","١/٣","٣"],"answer":0,"explanation":"عامل المقياس = طول الرسم ÷ الطول الحقيقي = ١/٦.","image":"","sourcePage":2},{"question":"إذا تشابه مضلعان، فإن العلاقة بين قياسات زواياهما المتناظرة هي:","options":["متساوية","متناسبة فقط","تختلف دائمًا","مجموعها ٩٠°"],"answer":0,"explanation":"الزوايا المتناظرة في الأشكال المتشابهة متطابقة.","image":"","sourcePage":2},{"question":"إذا كان عامل المقياس أكبر من ١ فإن الرسم يمثّل:","options":["تكبيرًا","تصغيرًا","انعكاسًا","دورانًا"],"answer":0,"explanation":"عامل المقياس الأكبر من ١ يدل على تكبير الشكل.","image":"","sourcePage":2},{"question":"احسب ٥٠٪ من ٨٦.","options":["٤٣","٣٦","٤٦","٨٦"],"answer":0,"explanation":"٥٠٪ تعني النصف؛ ٨٦ ÷ ٢ = ٤٣.","image":"","sourcePage":2},{"question":"ما الكسر الاعتيادي المكافئ لـ ٢٠٪ في أبسط صورة؟","options":["١/٥","١/٢","٢/٥","١/٢٠"],"answer":0,"explanation":"٢٠٪ = ٢٠/١٠٠ = ١/٥.","image":"","sourcePage":2},{"question":"قدّر ١٩٪ من ٤٠ باستعمال النسبة المرجعية ٢٠٪.","options":["٨","٤","١٠","٢٠"],"answer":0,"explanation":"٢٠٪ من ٤٠ = ٨، وهي تقدير قريب.","image":"","sourcePage":2},{"question":"قدّر ٤٩٪ من ١٩ بالتقريب لأقرب عشرة ونسبة مرجعية.","options":["١٠","٥","٢٠","٤٠"],"answer":0,"explanation":"٤٩٪ ≈ ٥٠٪ و١٩ ≈ ٢٠، ونصف ٢٠ يساوي ١٠.","image":"","sourcePage":2},{"question":"حدّد مدى صحة العبارة: «إذا تناسبت كميتان فإن النسبة بين القيم المتناظرة لهما ثابتة»","options":["صحيحة","خاطئة"],"answer":0,"explanation":"التناسب يعني ثبات نسبة الكميتين.","image":"","sourcePage":3},{"question":"حدّد مدى صحة العبارة: «كل علاقة خطية تكون متناسبة»","options":["صحيحة","خاطئة"],"answer":1,"explanation":"ليس كل خط مستقيم يمر بنقطة الأصل؛ العلاقة المتناسبة تمر بالأصل.","image":"","sourcePage":3},{"question":"حدّد مدى صحة العبارة: «إذا تشابه مضلعان، فإن نسبة محيطيهما تساوي نسبة طولي ضلعين متناظرين»","options":["صحيحة","خاطئة"],"answer":0,"explanation":"المحيطات في الأشكال المتشابهة تتغير بعامل المقياس نفسه.","image":"","sourcePage":3},{"question":"حدّد مدى صحة العبارة: «٢٥٪ من ٦٠ تساوي ١٥»","options":["صحيحة","خاطئة"],"answer":0,"explanation":"ربع ٦٠ = ١٥.","image":"","sourcePage":3},{"question":"حدّد مدى صحة العبارة: «لتقدير ٧٥٪ من ٨٠ يمكن استعمال ثلاثة أرباع العدد»","options":["صحيحة","خاطئة"],"answer":0,"explanation":"٧٥٪ = ٣/٤، وثلاثة أرباع ٨٠ = ٦٠.","image":"","sourcePage":3},{"question":"حدّد مدى صحة العبارة: «٢٥٪ تكافئ الكسر الاعتيادي ١/٢»","options":["صحيحة","خاطئة"],"answer":1,"explanation":"٢٥٪ = ١/٤.","image":"","sourcePage":3},{"question":"إذا كان طول مثلث صغير ٣ م ويقابله في مثلث مشابه طول ١٢ م، فما عامل التكبير؟","options":["٤","٣","٦","٩"],"answer":0,"explanation":"١٢ ÷ ٣ = ٤.","image":"","sourcePage":3},{"question":"ما صورة النقطة (−٣، ٢) بتمدد مركزه الأصل وعامل مقياسه ٢؟","options":["(−٦، ٤)","(−١، ٤)","(٦، ٤)","(−٦، ٢)"],"answer":0,"explanation":"نضرب كلا الإحداثيين في ٢: (−٦، ٤).","image":"","sourcePage":3},{"question":"شارك ٢٥٪ من ١٢٠ طالبًا في النشاط. كم عدد المشاركين؟","options":["٣٠ طالبًا","٢٥ طالبًا","٤٠ طالبًا","٦٠ طالبًا"],"answer":0,"explanation":"١٢٠ × ٠٫٢٥ = ٣٠.","image":"","sourcePage":3},{"question":"حضر ٤٨٪ من ٢٠٠ طالب. ما التقدير الأقرب لعدد الحضور؟","options":["١٠٠ طالب","٥٠ طالبًا","١٥٠ طالبًا","٢٠٠ طالب"],"answer":0,"explanation":"٤٨٪ تقارب ٥٠٪، ونصف ٢٠٠ = ١٠٠.","image":"","sourcePage":3},{"question":"في تمثيل بياني لمعدل نبضات القلب، خلال أي فترة يكون التغير موجبًا إذا كان المنحنى صاعدًا؟","options":["خلال الفترة الصاعدة","خلال الفترة الهابطة","عند الجزء الأفقي","لا يمكن أن يكون موجبًا"],"answer":0,"explanation":"ميل الجزء الصاعد موجب.","image":"","sourcePage":6},{"question":"قرأ خالد ٢٠ ريالًا، ويفقد ٥ ريالات كل أسبوع. هل يتناسب المبلغ المتبقي مع عدد الأسابيع؟","options":["لا","نعم","إذا مر أسبوع واحد فقط","إذا لم ينفق شيئًا"],"answer":0,"explanation":"المبلغ المتبقي = ٢٠ − ٥س ولا يبدأ من الصفر.","image":"","sourcePage":6},{"question":"ما مفهوم «معدل التغير»؟","options":["نسبة التغير في المخرجات إلى التغير في المدخلات","مجموع المخرجات","عدد البيانات","مقلوب الكسر دائمًا"],"answer":0,"explanation":"معدل التغير هو مقدار تغير ص مقسومًا على مقدار تغير س.","image":"","sourcePage":6},{"question":"إذا كان عددان متناسبين بنسبة ١٢ : ٦، فما صورة النسبة في أبسط صورة؟","options":["٢ : ١","١ : ٢","٣ : ٢","٦ : ١"],"answer":0,"explanation":"نقسم طرفي النسبة على ٦.","image":"","sourcePage":6},{"question":"ما عامل المقياس لشكل طوله في الرسم ٣ سم وطوله الحقيقي ١٢ سم؟","options":["١/٤","٤","٣","١/٣"],"answer":0,"explanation":"٣ ÷ ١٢ = ١/٤.","image":"","sourcePage":6},{"question":"احسب ٢٠٪ من ١٢٠.","options":["٢٤","١٢","٤٨","٣٦"],"answer":0,"explanation":"٠٫٢ × ١٢٠ = ٢٤.","image":"","sourcePage":6},{"question":"ما النسبة المئوية المكافئة لـ ٣/٤؟","options":["٧٥٪","٢٥٪","٥٠٪","٣٠٪"],"answer":0,"explanation":"٣ ÷ ٤ = ٠٫٧٥ = ٧٥٪.","image":"","sourcePage":6},{"question":"قدّر ٧٤٪ من ٨٠.","options":["٦٠","٢٠","٤٠","٨٠"],"answer":0,"explanation":"٧٤٪ ≈ ٧٥٪، وثلاثة أرباع ٨٠ = ٦٠.","image":"","sourcePage":6},{"question":"إذا كان ٢٠٪ من مبلغ هو ١٦ ريالًا، فما المبلغ الأصلي؟","options":["٨٠ ريالًا","٦٠ ريالًا","٣٢ ريالًا","٢٠ ريالًا"],"answer":0,"explanation":"نقسم ١٦ على ٠٫٢ لنحصل على ٨٠.","image":"","sourcePage":6},{"question":"إذا كان سعر كتاب ٣٠ ريالًا وتخفيضه ٢٥٪، فما مقدار الخصم؟","options":["٧٫٥ ريالات","٥ ريالات","١٠ ريالات","٢٥ ريالًا"],"answer":0,"explanation":"ربع ٣٠ = ٧٫٥.","image":"","sourcePage":6},{"question":"ما معدل الوحدة إذا قطعت سيارة ١٢٠ كم خلال ساعتين؟","options":["٦٠ كم/ساعة","١٢٠ كم/ساعة","٣٠ كم/ساعة","٢٤٠ كم/ساعة"],"answer":0,"explanation":"١٢٠ ÷ ٢ = ٦٠ كم/ساعة.","image":"","sourcePage":7},{"question":"تكلفة رحلتين ٢٠ ريالًا وتكلفة ٦ رحلات ٦٠ ريالًا. ما معدل التكلفة لكل رحلة؟","options":["١٠ ريالات","٢٠ ريالًا","٥ ريالات","٦ ريالات"],"answer":0,"explanation":"٢٠ ÷ ٢ = ١٠.","image":"","sourcePage":7},{"question":"مستطيلان متشابهان: طول الأول ٥ سم وعرضه ٣ سم، وطول الثاني ١٠ سم. كم عرض الثاني؟","options":["٦ سم","٨ سم","٤ سم","١٥ سم"],"answer":0,"explanation":"عامل التكبير ١٠ ÷ ٥ = ٢، فيكون العرض ٣ × ٢ = ٦.","image":"","sourcePage":7},{"question":"إذا كانت صورة نقطة (−٣، ٤) بتمدد مركزه الأصل وعامل مقياسه ٢، فما إحداثياها؟","options":["(−٦، ٨)","(−١، ٨)","(٦، ٨)","(−٦، ٤)"],"answer":0,"explanation":"نضرب الإحداثيين في ٢.","image":"","sourcePage":7},{"question":"قدّر ٢١٪ من ٩٠.","options":["١٨","٣٦","٩","٤٥"],"answer":0,"explanation":"٢٠٪ من ٩٠ = ١٨ تقريبًا.","image":"","sourcePage":7},{"question":"احسب ٣٠٪ من ٢٠٠.","options":["٦٠","٣٠","٨٠","٢٠"],"answer":0,"explanation":"٢٠٠ × ٠٫٣ = ٦٠.","image":"","sourcePage":10},{"question":"ما العدد الذي ٢٥٪ منه يساوي ١٥؟","options":["٦٠","٤٠","٣٠","٧٥"],"answer":0,"explanation":"١٥ ÷ ٠٫٢٥ = ٦٠.","image":"","sourcePage":10},{"question":"إذا كان طول مجسم في الرسم ٤ سم وطوله الفعلي ٨ سم، فما عامل المقياس؟","options":["١/٢","٢","٤","٨"],"answer":0,"explanation":"٤ ÷ ٨ = ١/٢.","image":"","sourcePage":10},{"question":"أي الأشكال الآتية يمكن أن تكون متشابهة إذا تساوت زواياها المتناظرة وتناسبت أضلاعها؟","options":["المضلعات المتشابهة","المضلعات المتطابقة بالضرورة","الدوائر فقط","المستطيلات فقط"],"answer":0,"explanation":"التشابه يتطلب تساوي الزوايا وتناسب الأضلاع.","image":"","sourcePage":10},{"question":"ما صيغة معدل الوحدة؟","options":["القيمة المقاسة ÷ عدد الوحدات","القيمة المقاسة × عدد الوحدات","جمع القيمتين","طرح العددين"],"answer":0,"explanation":"نقسم لإيجاد مقدار وحدة واحدة.","image":"","sourcePage":10},{"question":"إذا كان ٧٥٪ من عدد يساوي ٣٠، فما العدد؟","options":["٤٠","٣٠","٤٥","٦٠"],"answer":0,"explanation":"العدد = ٣٠ ÷ ٠٫٧٥ = ٤٠.","image":"","sourcePage":10},{"question":"قطع عدّاء ٨٠٠ متر في ٤ دقائق. ما سرعته بالدقيقة؟","options":["٢٠٠ م/دقيقة","٨٠ م/دقيقة","٤٠٠ م/دقيقة","١٠٠ م/دقيقة"],"answer":0,"explanation":"٨٠٠ ÷ ٤ = ٢٠٠.","image":"","sourcePage":10},{"question":"إذا كان ارتفاع صورة مبنى ٥ سم وارتفاعه الفعلي ١٥ م، فما المقياس عند توحيد الوحدات؟","options":["١ : ٣٠٠","١ : ٣","١ : ١٥","٣ : ١"],"answer":0,"explanation":"١٥ م = ١٥٠٠ سم، ونسبة ٥ : ١٥٠٠ = ١ : ٣٠٠.","image":"","sourcePage":10},{"question":"حدّد مدى صحة العبارة: «محيطا مضلعين متشابهين يتناسبان مع الأضلاع المتناظرة»","options":["صحيحة","خاطئة"],"answer":0,"explanation":"نسبة المحيطين هي عامل التشابه.","image":"","sourcePage":11},{"question":"حدّد مدى صحة العبارة: «المستطيلان اللذان لهما الطول نفسه متشابهان دائمًا»","options":["صحيحة","خاطئة"],"answer":1,"explanation":"لا بد من تناسب الطول مع العرض أيضًا.","image":"","sourcePage":11},{"question":"حدّد مدى صحة العبارة: «يمكن أن يكون التغير خطيًا وغير متناسب»","options":["صحيحة","خاطئة"],"answer":0,"explanation":"المستقيم الذي لا يمر بنقطة الأصل لا يمثل تناسبًا.","image":"","sourcePage":11},{"question":"حدّد مدى صحة العبارة: «عندما يتغير المبلغ بمعدل ثابت فإن العلاقة خطية»","options":["صحيحة","خاطئة"],"answer":0,"explanation":"معدل التغير الثابت يدل على علاقة خطية.","image":"","sourcePage":11},{"question":"حدّد مدى صحة العبارة: «الصورة الناتجة عن تمدد بعامل مقياس ١ مطابقة للأصل»","options":["صحيحة","خاطئة"],"answer":0,"explanation":"عامل المقياس ١ لا يغير الأبعاد.","image":"","sourcePage":11},{"question":"احسب ٦٠٪ من ٥٣ بالتقدير لأقرب عشرة.","options":["٣٠ تقريبًا","١٠ تقريبًا","٥٠ تقريبًا","٦٠ تقريبًا"],"answer":0,"explanation":"٦٠٪ من ٥٠ = ٣٠ تقريبًا.","image":"","sourcePage":14},{"question":"إذا كان ثمن حقيبة ٦٠ ريالًا وربحها ٣٥٪، فما مقدار الربح؟","options":["٢١ ريالًا","٣٥ ريالًا","١٥ ريالًا","٩٥ ريالًا"],"answer":0,"explanation":"٦٠ × ٠٫٣٥ = ٢١.","image":"","sourcePage":14},{"question":"إذا كان السعر الأصلي ١٥٠ ريالًا والسعر الجديد ١٨٠ ريالًا، فما نسبة الزيادة؟","options":["٢٠٪","٣٠٪","١٥٪","١٨٪"],"answer":0,"explanation":"نسبة التغير = ٣٠ ÷ ١٥٠ × ١٠٠ = ٢٠٪.","image":"","sourcePage":14},{"question":"ما مجموع قياسات الزوايا الداخلية للشكل السداسي؟","options":["٧٢٠°","٣٦٠°","٥٤٠°","٩٠٠°"],"answer":0,"explanation":"(٦ − ٢) × ١٨٠ = ٧٢٠°.","image":"","sourcePage":14},{"question":"كم قياس الزاوية الداخلية لمضلع سداسي منتظم؟","options":["١٢٠°","٦٠°","٩٠°","١٥٠°"],"answer":0,"explanation":"٧٢٠ ÷ ٦ = ١٢٠°.","image":"","sourcePage":14},{"question":"شارك ٢٥٪ من ٣٠٠ طالب في النشاط. كم عددهم؟","options":["٧٥ طالبًا","٦٠ طالبًا","١٥٠ طالبًا","٢٥ طالبًا"],"answer":0,"explanation":"٣٠٠ × ٠٫٢٥ = ٧٥.","image":"","sourcePage":14},{"question":"ما قيمة ٤٠٪ من ٥٠٠؟","options":["٢٠٠","١٢٥","٣٠٠","٤٠٠"],"answer":0,"explanation":"٥٠٠ × ٠٫٤ = ٢٠٠.","image":"","sourcePage":14},{"question":"يعمل شخص ٣ ساعات ويتقاضى ٨٤ ريالًا. ما معدل أجره في الساعة؟","options":["٢٨ ريالًا","٣٠ ريالًا","١٤ ريالًا","٢٥ ريالًا"],"answer":0,"explanation":"٨٤ ÷ ٣ = ٢٨ ريالًا لكل ساعة.","image":"","sourcePage":14},{"question":"حدّد مدى صحة العبارة: «إذا كان عامل مقياس التمدد ١/٢ فإن التمدد يكون تصغيرًا»","options":["صحيحة","خاطئة"],"answer":0,"explanation":"عوامل المقياس بين صفر وواحد تؤدي إلى تصغير.","image":"","sourcePage":15},{"question":"حدّد مدى صحة العبارة: «الزوايا المتناظرة بين مستقيمين متوازيين يقطعهما قاطع تكون متطابقة»","options":["صحيحة","خاطئة"],"answer":0,"explanation":"هذه من خواص الزوايا الناتجة عن المستقيمين المتوازيين.","image":"","sourcePage":15},{"question":"أوجد قياس الزاوية الداخلية للمضلع السداسي المنتظم.","options":["١٢٠°","١٠٨°","١٤٤°","٩٠°"],"answer":0,"explanation":"مجموع الزوايا ٧٢٠°، نقسم على ٦ فيكون ١٢٠°.","image":"","sourcePage":15},{"question":"في مثلثات متشابهة، إذا كان ارتفاع الكبير ٩ م وقاعدته ١٥ م، وقاعدة الصغير ٧ م، فما ارتفاع الصغير؟","options":["٤٫٢ م","٥ م","٣ م","٦ م"],"answer":0,"explanation":"٩/١٥ = ع/٧، إذن ع = ٤٫٢ م.","image":"","sourcePage":15},{"question":"إذا كانت أجرة التوصيل ٦ ريالات ثابتة، و٣ ريالات لكل كيلومتر، فهل يتناسب المبلغ الكلي مع المسافة؟","options":["لا","نعم","نعم دائمًا عند المسافات الطويلة","لا إذا كانت المسافة صفرًا فقط"],"answer":0,"explanation":"وجود أجرة ثابتة يجعل العلاقة لا تمر بنقطة الأصل.","image":"","sourcePage":18},{"question":"اشترى طالب ١٨ دفترًا خلال ٣ أسابيع. كم معدل شرائه أسبوعيًا؟","options":["٦ دفاتر","٣ دفاتر","١٨ دفترًا","٩ دفاتر"],"answer":0,"explanation":"١٨ ÷ ٣ = ٦.","image":"","sourcePage":18},{"question":"إذا كان طول صورة ١٠ سم وطول أصلها ٥ سم، فما عامل المقياس؟","options":["٢","١/٢","٥","١٠"],"answer":0,"explanation":"عامل المقياس ١٠ ÷ ٥ = ٢.","image":"","sourcePage":18},{"question":"أي علاقة بين أطوال الأضلاع المناظرة في شكلين متشابهين؟","options":["متناسبة","متساوية دائمًا","غير مرتبطة","مجموعها ثابت"],"answer":0,"explanation":"الأضلاع المناظرة تكون بنسب ثابتة.","image":"","sourcePage":18},{"question":"قدّر ٢٥٪ من ٩٦.","options":["٢٤","١٢","٤٨","٣٦"],"answer":0,"explanation":"ربع ٩٦ = ٢٤.","image":"","sourcePage":18},{"question":"ما النسبة المئوية التي يمثلها ١٥ من ٦٠؟","options":["٢٥٪","١٥٪","٤٠٪","٦٠٪"],"answer":0,"explanation":"١٥ ÷ ٦٠ = ٠٫٢٥ = ٢٥٪.","image":"","sourcePage":18},{"question":"إذا كان عدد الساعات ١ و٢ و٣، والتكلفة ١٥ و٢٠ و٢٥ ريالًا، فما معدل التغير في التكلفة؟","options":["٥ ريالات/ساعة","١٥ ريالًا/ساعة","١٠ ريالات/ساعة","٢٠ ريالًا/ساعة"],"answer":0,"explanation":"كل زيادة ساعة ترفع التكلفة ٥ ريالات.","image":"","sourcePage":19},{"question":"هل تكلفة ١٥، ٢٠، ٢٥ ريالًا مقابل ١، ٢، ٣ ساعات متناسبة؟","options":["لا","نعم","نعم لأن معدل التغير ثابت","نعم لأن القيم متزايدة"],"answer":0,"explanation":"التناسب يحتاج ثبات ص/س: ١٥، ١٠، ٨٫٣٣ ليست متساوية.","image":"","sourcePage":19},{"question":"إذا كان طول خالد ١٫٥ م وظلّه ٢ م، فما طول ظل عمود ارتفاعه ٩ م؟","options":["١٢ م","١٠ م","١٨ م","٦ م"],"answer":0,"explanation":"١٫٥/٢ = ٩/س، إذن س = ١٢.","image":"","sourcePage":19},{"question":"تدرب ٣ معلمين ٤ ساعات، فما مجموع ساعات التدريب الفردية؟","options":["١٢ ساعة","٧ ساعات","٤ ساعات","٣ ساعات"],"answer":0,"explanation":"٣ × ٤ = ١٢ ساعة تدريب فردية.","image":"","sourcePage":22},{"question":"أي الأشكال التالية يدل على تطابق المثلثات عند تساوي الأضلاع المتناظرة؟","options":["ضلع-ضلع-ضلع","زاوية واحدة","ضلع واحد","محيط متساوٍ فقط"],"answer":0,"explanation":"تطابق الأضلاع الثلاثة المتناظرة يثبت تطابق المثلثين.","image":"","sourcePage":22},{"question":"في مثلثين متشابهين طول ضلع في الأول ٤ سم ويقابله في الثاني ١٢ سم. ما عامل التكبير؟","options":["٣","٢","٤","٦"],"answer":0,"explanation":"١٢ ÷ ٤ = ٣.","image":"","sourcePage":22},{"question":"أوجد طول العلم الأكبر إذا كان طول العلم الأصغر ٧ م وعامل التكبير ٣.","options":["٢١ م","١٠ م","١٤ م","٣ م"],"answer":0,"explanation":"٧ × ٣ = ٢١ م.","image":"","sourcePage":22},{"question":"إذا تغير طول ذراع شخص من ١٢٠ إلى ١٤٥ سم خلال ٣ سنوات، فما معدل التغير السنوي؟","options":["٨٫٣٣ سم/سنة تقريبًا","٢٥ سم/سنة","٣ سم/سنة","١٢ سم/سنة"],"answer":0,"explanation":"(١٤٥ − ١٢٠) ÷ ٣ ≈ ٨٫٣٣.","image":"","sourcePage":23},{"question":"احسب ٢٠٪ من ١٤.","options":["٢٫٨","١٤","٢٨","٠٫٢٨"],"answer":0,"explanation":"١٤ × ٠٫٢ = ٢٫٨.","image":"","sourcePage":26},{"question":"نسبة زيادة السعر من ١٥٠ إلى ١٨٠ ريالًا تساوي:","options":["٢٠٪","٢٥٪","٣٠٪","١٥٪"],"answer":0,"explanation":"الزيادة ٣٠، ونسبتها ٣٠/١٥٠ = ٢٠٪.","image":"","sourcePage":26},{"question":"إذا كانت النسبة بين كميتين ٤ : ١٢، فما صورتها المبسطة؟","options":["١ : ٣","٣ : ١","٤ : ٣","١ : ٤"],"answer":0,"explanation":"نقسم على ٤.","image":"","sourcePage":26},{"question":"كم زاوية داخلية للمضلع السداسي؟","options":["٦","٥","٤","٨"],"answer":0,"explanation":"عدد زوايا المضلع يساوي عدد أضلاعه.","image":"","sourcePage":26},{"question":"أي الأشكال التالية له تماثل حول محور واحد على الأقل؟","options":["المثلث المتساوي الساقين","مثلث مختلف الأضلاع","متوازي أضلاع عام","شكل غير منتظم"],"answer":0,"explanation":"للمثلث متساوي الساقين محور تماثل يصل الرأس بمنتصف القاعدة.","image":"","sourcePage":27},{"question":"إذا كانت كمية في مزرعة ٢٠ كجم في اليوم الأول و٢٥ كجم في الثاني و٢٨ في الثالث، فما معدل التغير بين اليوم الثاني والثالث؟","options":["٣ كجم/يوم","٥ كجم/يوم","٨ كجم/يوم","٢٨ كجم/يوم"],"answer":0,"explanation":"٢٨ − ٢٥ = ٣ كجم.","image":"","sourcePage":27},{"question":"حدّد مدى صحة العبارة: «عندما يزيد سعر سلعة من ٨٠ ريالًا إلى ١٠٠ ريال، فإن الزيادة ٢٠ ريالًا»","options":["صحيحة","خاطئة"],"answer":0,"explanation":"نطرح ١٠٠ − ٨٠ = ٢٠.","image":"","sourcePage":27},{"question":"احسب ٣٠٪ من ٦٠.","options":["١٨","١٦","١٢","٣٠"],"answer":0,"explanation":"٦٠ × ٠٫٣ = ١٨.","image":"","sourcePage":30},{"question":"ما نسبة الزيادة من ١٠٠ ريال إلى ١٢٥ ريالًا؟","options":["٢٥٪","١٢٥٪","٢٠٪","٥٠٪"],"answer":0,"explanation":"الزيادة ٢٥ من أصل ١٠٠ = ٢٥٪.","image":"","sourcePage":30},{"question":"ما قياس الزاوية المكملة لزاوية قياسها ٤٥°؟","options":["١٣٥°","٤٥°","٩٠°","١٨٠°"],"answer":0,"explanation":"الزاويتان المتكاملتان مجموعهما ١٨٠°.","image":"","sourcePage":30},{"question":"ما العلاقة بين الزوايا المتبادلة داخليًا إذا قطع قاطع مستقيمين متوازيين؟","options":["متطابقة","متكاملة دائمًا","متتامة دائمًا","متباينة دائمًا"],"answer":0,"explanation":"الزوايا المتبادلة داخليًا متطابقة.","image":"","sourcePage":30},{"question":"ما صورة النقطة (−٣، ٢) بانعكاس حول محور السينات؟","options":["(−٣، −٢)","(٣، ٢)","(٣، −٢)","(−٢، −٣)"],"answer":0,"explanation":"انعكاس محور السينات يغير إشارة الإحداثي الصادي فقط.","image":"","sourcePage":30},{"question":"في مثلث مجموع زاويتين ٣٠° و٨٠°، فما الزاوية الثالثة؟","options":["٧٠°","٦٠°","٩٠°","١١٠°"],"answer":0,"explanation":"١٨٠ − ٣٠ − ٨٠ = ٧٠°.","image":"","sourcePage":31},{"question":"مثلث قائم قاعدته ٤ وحدات وارتفاعه ٣ وحدات. ما مساحته؟","options":["٦ وحدات مربعة","١٢ وحدة مربعة","٧ وحدات مربعة","٣ وحدات مربعة"],"answer":0,"explanation":"المساحة = ١/٢ × ٤ × ٣ = ٦.","image":"","sourcePage":31},{"question":"كم عدد محاور تماثل رسم وجه نمر متناظر رأسيًا؟","options":["محور واحد","محوران","ثلاثة محاور","لا يوجد محور"],"answer":0,"explanation":"التماثل التقريبي في الرسم حول المحور الرأسي.","image":"","sourcePage":31},{"question":"ما الكسر العشري لـ ٥٢٪؟","options":["٠٫٥٢","٥٫٢","٠٫٠٥٢","٥٢"],"answer":0,"explanation":"نقسم النسبة المئوية على ١٠٠.","image":"","sourcePage":34},{"question":"احسب ١٠٪ من ٥٢٠.","options":["٥٢","٥٢٠","٥٫٢","١٠٤"],"answer":0,"explanation":"٥٢٠ ÷ ١٠ = ٥٢.","image":"","sourcePage":34},{"question":"ما العدد الذي ١٢٪ منه يساوي ٤٨؟","options":["٤٠٠","٢٠٠","٣٠٠","٥٠٠"],"answer":0,"explanation":"٤٨ ÷ ٠٫١٢ = ٤٠٠.","image":"","sourcePage":34},{"question":"من أصل ٤٠٠ طالب، شارك ٨٪ في نشاط. كم طالبًا شارك؟","options":["٣٢","٨","٤٠","٣٢٠"],"answer":0,"explanation":"٤٠٠ × ٠٫٠٨ = ٣٢.","image":"","sourcePage":34},{"question":"إذا كان الخصم ٣٥٪ من ٨٠ ريالًا، فما قيمة الخصم؟","options":["٢٨ ريالًا","٣٥ ريالًا","٤٥ ريالًا","٢٤ ريالًا"],"answer":0,"explanation":"٠٫٣٥ × ٨٠ = ٢٨.","image":"","sourcePage":34},{"question":"ما العدد الناتج عن زيادة ١٢٠ بنسبة ١٥٪؟","options":["١٣٨","١٣٥","١٥٠","١٢٠"],"answer":0,"explanation":"الزيادة ١٨ والمجموع ١٣٨.","image":"","sourcePage":34},{"question":"إذا كان السعر ٢٤٠ ريالًا والخفض ٢٠٪، فما السعر بعد التخفيض؟","options":["١٩٢ ريالًا","٢٠٠ ريال","١٨٠ ريالًا","٢٢٠ ريالًا"],"answer":0,"explanation":"الخصم ٤٨، والسعر الجديد ١٩٢.","image":"","sourcePage":35},{"question":"حدّد مدى صحة العبارة: «٥٠٪ تساوي الكسر الاعتيادي ١/٢»","options":["صحيحة","خاطئة"],"answer":0,"explanation":"نصف العدد يمثل ٥٠٪ منه.","image":"","sourcePage":35},{"question":"حدّد مدى صحة العبارة: «زيادة قيمة بمقدار ٢٠٪ تعني ضربها في ١٫٢»","options":["صحيحة","خاطئة"],"answer":0,"explanation":"الناتج يساوي الأصل + ٠٫٢ من الأصل.","image":"","sourcePage":35},{"question":"حدّد مدى صحة العبارة: «إذا كان ٢٥٪ من عدد يساوي ١٠ فإن العدد ٢٠»","options":["صحيحة","خاطئة"],"answer":1,"explanation":"العدد ٤٠ لأن ربعه ١٠.","image":"","sourcePage":35},{"question":"ما العدد الذي يجعل التناسب ٢/٥ = س/٢٥ صحيحًا؟","options":["١٠","٥","١٥","٢٠"],"answer":0,"explanation":"س = ٢٥ × ٢ ÷ ٥ = ١٠.","image":"","sourcePage":38},{"question":"إذا كانت النسبة بين ٨ و١٢، فكيف تكتب في أبسط صورة؟","options":["٢/٣","٣/٢","٤/٣","٨/٦"],"answer":0,"explanation":"نقسم طرفي ٨/١٢ على ٤.","image":"","sourcePage":38},{"question":"إذا قطع عدّاء ١٢٠ م في ٨ ثوانٍ ثم ١٤٥ م في ١١ ثانية، فما معدل التغير في المسافة؟","options":["٨٫٣٣ م/ث تقريبًا","٣ م/ث","١٥ م/ث","٢٥ م/ث"],"answer":0,"explanation":"(١٤٥−١٢٠) ÷ (١١−٨) = ٢٥/٣ ≈ ٨٫٣٣.","image":"","sourcePage":38},{"question":"حدّد مدى صحة العبارة: «كل علاقة تناسب طردي تمثل علاقة خطية»","options":["صحيحة","خاطئة"],"answer":0,"explanation":"ص = ك س يمثل مستقيمًا يمر بالأصل.","image":"","sourcePage":38},{"question":"حدّد مدى صحة العبارة: «كل علاقة خطية تمثل تناسبًا طرديًا»","options":["صحيحة","خاطئة"],"answer":1,"explanation":"العلاقة الخطية قد تتضمن ثابتًا غير صفري.","image":"","sourcePage":38},{"question":"حدّد مدى صحة العبارة: «المعدل الذي يقارن كميتين بوحدتين مختلفتين يسمى معدل وحدة دائمًا»","options":["صحيحة","خاطئة"],"answer":1,"explanation":"معدل الوحدة يتطلب أن يكون المقام وحدة واحدة.","image":"","sourcePage":38},{"question":"إذا كانت راية طولها ٤ م وظلها ٦ م، فما ارتفاع راية مشابهة ظلها ٩ م؟","options":["٦ م","٤٫٥ م","٨ م","١٣٫٥ م"],"answer":0,"explanation":"٤/٦ = ع/٩، فينتج ع = ٦ م.","image":"","sourcePage":39},{"question":"إذا كان الثمن ٨ ريالات لقطعة واحدة، فكم ثمن أربع قطع بالسعر نفسه؟","options":["٣٢ ريالًا","٢٤ ريالًا","١٢ ريالًا","٤٠ ريالًا"],"answer":0,"explanation":"٨ × ٤ = ٣٢ ريالًا.","image":"","sourcePage":39},{"question":"ما ناتج ١٨٪ من ٣٠٠ بالتقدير باستخدام ٢٠٪؟","options":["٦٠ تقريبًا","٣٠ تقريبًا","٩٠ تقريبًا","١٨ تقريبًا"],"answer":0,"explanation":"٢٠٪ × ٣٠٠ = ٦٠.","image":"","sourcePage":42},{"question":"اشترى شخص بضاعة بمبلغ ٢٥٠٠ ريال مع خصم ٥٪. كم مقدار الخصم؟","options":["١٢٥ ريالًا","٢٥ ريالًا","٢٥٠ ريالًا","٥٠٠ ريال"],"answer":0,"explanation":"٢٥٠٠ × ٠٫٠٥ = ١٢٥.","image":"","sourcePage":43},{"question":"ما الكسر الاعتيادي المكافئ لـ ٧٥٪؟","options":["٣/٤","١/٤","٣/٥","٢/٣"],"answer":0,"explanation":"٧٥/١٠٠ تختزل إلى ٣/٤.","image":"","sourcePage":44},{"question":"أوجد ٣٠٪ من ١٢٠.","options":["٣٦","٦٠","٢٤","٤٠"],"answer":0,"explanation":"١٢٠ × ٠٫٣ = ٣٦.","image":"","sourcePage":44},{"question":"ما العدد الذي ٢٠٪ منه يساوي ٤٤؟","options":["٢٢٠","١١٠","٨٨","١٨٠"],"answer":0,"explanation":"٤٤ ÷ ٠٫٢ = ٢٢٠.","image":"","sourcePage":44},{"question":"إذا كان ١٢٠٠ ريال بعد زيادة ٢٠٪ على السعر السابق، فما السعر السابق؟","options":["١٠٠٠ ريال","٩٦٠ ريالًا","١٤٤٠ ريالًا","٨٠٠ ريال"],"answer":0,"explanation":"السعر السابق × ١٫٢ = ١٢٠٠؛ إذن السعر السابق ١٠٠٠.","image":"","sourcePage":44},{"question":"حل التناسب ٣/٥ = س/١٥.","options":["٩","٣","٥","١٢"],"answer":0,"explanation":"س = ١٥×٣÷٥ = ٩.","image":"","sourcePage":48},{"question":"إذا كان مقدار ظل علم ٢ م عند ارتفاع ٤ م، فما ظل علم ارتفاعه ١٢ م في الوقت نفسه؟","options":["٦ م","٤ م","٨ م","١٢ م"],"answer":0,"explanation":"٢/٤ = س/١٢، فيكون س = ٦.","image":"","sourcePage":48},{"question":"إذا كان عدد المدخلات ٢، ٤، ٦ والمخرجات ٧، ١٤، ٢١، فما ثابت التناسب؟","options":["٣٫٥","٢","٧","٤"],"answer":0,"explanation":"٧/٢ = ١٤/٤ = ٢١/٦ = ٣٫٥.","image":"","sourcePage":48},{"question":"إذا كان التغير في س من ٢ إلى ٦، والتغير في ص من ٥ إلى ١٧، فما معدل التغير؟","options":["٣","٤","١٢","٢"],"answer":0,"explanation":"(١٧ − ٥)/(٦ − ٢) = ١٢/٤ = ٣.","image":"","sourcePage":48},{"question":"أوجد ٧/١٠ في صورة نسبة مئوية.","options":["٧٠٪","٧٪","١٠٪","١٧٪"],"answer":0,"explanation":"نضرب ٧/١٠ × ١٠٠ = ٧٠٪.","image":"","sourcePage":49},{"question":"حدّد مدى صحة العبارة: «إذا كانت الزوايا المتناظرة في مضلعين متطابقة وأضلاعهما متناسبة، فهما متشابهان»","options":["صحيحة","خاطئة"],"answer":0,"explanation":"هذا تعريف تشابه المضلعات.","image":"","sourcePage":49},{"question":"ما مقدار المسافة الحقيقية إذا كان ٢ سم على خريطة تمثل ٥٠ كم؟","options":["٥٠ كم","١٠٠ كم","٢٥ كم","١٠ كم"],"answer":0,"explanation":"المسافة الحقيقية المعطاة لطول ٢ سم هي ٥٠ كم.","image":"","sourcePage":49},{"question":"ما قياس ٢٥٪ من العدد ٨٠؟","options":["٢٠","٢٥","٤٠","٦٠"],"answer":0,"explanation":"ربع ٨٠ = ٢٠.","image":"","sourcePage":56},{"question":"إذا كانت ٤ ساعات تكفي لقطع ٣٢ كم، فكم يقطع بالمعدل نفسه خلال ساعة؟","options":["٨ كم","٤ كم","١٦ كم","٣٢ كم"],"answer":0,"explanation":"٣٢ ÷ ٤ = ٨.","image":"","sourcePage":56},{"question":"إذا كانت مساحة مربع ١٦ سم²، فكم طول ضلعه؟","options":["٤ سم","٨ سم","٢ سم","١٦ سم"],"answer":0,"explanation":"الجذر التربيعي لـ ١٦ هو ٤.","image":"","sourcePage":56},{"question":"في الشكلين المتشابهين، ما الذي يبقى ثابتًا؟","options":["قياسات الزوايا المتناظرة","الأطوال دائمًا","المساحات دائمًا","المحيطات دائمًا"],"answer":0,"explanation":"التشابه يحافظ على الزوايا ويغير الأطوال بنسبة ثابتة.","image":"","sourcePage":56},{"question":"ما نسبة ٣٠ إلى ١٢٠؟","options":["٢٥٪","٣٠٪","٢٠٪","١٢٪"],"answer":0,"explanation":"٣٠/١٢٠ = ١/٤ = ٢٥٪.","image":"","sourcePage":57},{"question":"إذا كان محيط مربع ٢٨ سم، فما طول ضلعه؟","options":["٧ سم","١٤ سم","٤ سم","٨ سم"],"answer":0,"explanation":"٢٨ ÷ ٤ = ٧.","image":"","sourcePage":57},{"question":"إذا كان طول المستطيل ٨ سم وعرضه ٤ سم، فما النسبة بين الطول والعرض؟","options":["٢ : ١","١ : ٢","٤ : ١","٣ : ١"],"answer":0,"explanation":"٨ : ٤ تختزل إلى ٢ : ١.","image":"","sourcePage":57},{"question":"أي مقدار يدل على تغير طردي بين س وص؟","options":["ص = ٣س","ص = س + ٣","ص = ٣ − س","ص = ٣/س"],"answer":0,"explanation":"التناسب الطردي على الصورة ص = ك س.","image":"","sourcePage":57},{"question":"إذا كان سعر ٥ أقلام ٢٠ ريالًا، فما سعر القلم الواحد؟","options":["٤ ريالات","٥ ريالات","٢٠ ريالًا","١٠ ريالات"],"answer":0,"explanation":"٢٠ ÷ ٥ = ٤.","image":"","sourcePage":58},{"question":"إذا كان معدل استهلاك الوقود ٥ لترات لكل ١٠٠ كم، فكم يستهلك في ٣٠٠ كم؟","options":["١٥ لترًا","١٠ لترات","٥ لترات","٣٠ لترًا"],"answer":0,"explanation":"٣ × ٥ = ١٥ لترًا.","image":"","sourcePage":58},{"question":"ما نوع التغير في العلاقة ص = ٢س؟","options":["طردي","عكسي","غير خطي","ثابت"],"answer":0,"explanation":"النسبة ص/س ثابتة وتساوي ٢.","image":"","sourcePage":58},{"question":"إذا قطع لاعب مسافة ٦٠٠ م خلال ٥ دقائق، فما معدل السرعة؟","options":["١٢٠ م/دقيقة","١٠٠ م/دقيقة","٣٠٠ م/دقيقة","٦٠ م/دقيقة"],"answer":0,"explanation":"٦٠٠ ÷ ٥ = ١٢٠.","image":"","sourcePage":58},{"question":"قيمة المبلغ بعد خصم ١٠٪ من ٣٥٠ ريالًا تساوي:","options":["٣١٥ ريالًا","٣٥ ريالًا","٣٥٠ ريالًا","٣٠٠ ريال"],"answer":0,"explanation":"الخصم ٣٥، والباقي ٣١٥.","image":"","sourcePage":62},{"question":"ما التقدير الأقرب لـ ٣٨٪ من ٣٠؟","options":["١٢","٨","٢٠","٣٠"],"answer":0,"explanation":"٤٠٪ من ٣٠ ≈ ١٢.","image":"","sourcePage":62},{"question":"إذا كان السعر الأصلي ١٠٠ ريال وزاد ٢٥٪، فما السعر الجديد؟","options":["١٢٥ ريالًا","٧٥ ريالًا","١٥٠ ريالًا","١٠٥ ريالات"],"answer":0,"explanation":"الزيادة ٢٥، والسعر الجديد ١٢٥.","image":"","sourcePage":63},{"question":"ما قيمة ٢٠٪ من ٥٠٠ ريال؟","options":["١٠٠ ريال","٢٠ ريالًا","٥٠ ريالًا","٢٠٠ ريال"],"answer":0,"explanation":"٥٠٠ × ٠٫٢ = ١٠٠.","image":"","sourcePage":63},{"question":"أوجد مقدار ٤٠٪ من ٢٥٠٠ ريال.","options":["١٠٠٠ ريال","٤٠٠ ريال","٢٥٠ ريالًا","٢٠٠٠ ريال"],"answer":0,"explanation":"٢٥٠٠×٠٫٤ = ١٠٠٠.","image":"","sourcePage":63},{"question":"إذا كان متوسط ٨٠ و١٢٠، فكم يساوي؟","options":["١٠٠","٢٠٠","٤٠","١٢٠"],"answer":0,"explanation":"(٨٠+١٢٠) ÷ ٢ = ١٠٠.","image":"","sourcePage":63},{"question":"إذا كان سعر سلعة ٢٤٠ ريالًا وربح المتجر ٢٠٪، فما سعر البيع؟","options":["٢٨٨ ريالًا","٢٦٠ ريالًا","٢٢٠ ريالًا","٤٨ ريالًا"],"answer":0,"explanation":"الربح ٤٨ ويصبح سعر البيع ٢٨٨.","image":"","sourcePage":64},{"question":"إذا كان ٧٥٪ من ٢٠٠ طالب شاركوا، فكم عدد المشاركين؟","options":["١٥٠","٧٥","١٠٠","١٢٥"],"answer":0,"explanation":"ثلاثة أرباع ٢٠٠ = ١٥٠.","image":"","sourcePage":64},{"question":"النسبة المئوية المكافئة لـ ٠٫٧٥ هي:","options":["٧٥٪","٧٫٥٪","٠٫٧٥٪","٧٥٠٪"],"answer":0,"explanation":"نضرب العدد العشري في ١٠٠.","image":"","sourcePage":64},{"question":"إذا كان عدد الطلاب ١٠٠ وشكل ٣٠ طالبًا مجموعة، فما نسبتهم المئوية؟","options":["٣٠٪","٣٪","٧٠٪","١٣٪"],"answer":0,"explanation":"٣٠ من ١٠٠ تساوي ٣٠٪.","image":"","sourcePage":64},{"question":"إذا كانت تكلفة مشروع ٥٠٠٠ ريال وزادت ٧٪، فما تكلفة الزيادة؟","options":["٣٥٠ ريالًا","٧٠ ريالًا","٥٠٠ ريال","٥٧٠ ريالًا"],"answer":0,"explanation":"٥٠٠٠ × ٠٫٠٧ = ٣٥٠.","image":"","sourcePage":65},{"question":"اشترى تاجر سلعة بـ ١٠٠ ريال وباعها بربح ١٥٪. ما سعر بيعها؟","options":["١١٥ ريالًا","١٥ ريالًا","٨٥ ريالًا","١٥٠ ريالًا"],"answer":0,"explanation":"الربح ١٥، والسعر النهائي ١١٥.","image":"","sourcePage":65},{"question":"بالنظر إلى شكل المثلثات في الرسم، ما العلاقة الهندسية بين الأضلاع المتناظرة في المثلثات المتشابهة؟","options":["أطوالها متناسبة","أطوالها متساوية دائمًا","زواياها مختلفة","محيطاتها متساوية دائمًا"],"answer":0,"explanation":"الأطوال المتناظرة للمثلثات المتشابهة نسبها متساوية.","image":"","sourcePage":22},{"question":"في رسم المثلثين المتشابهين، ما أفضل طريقة لإيجاد طول ضلع مجهول؟","options":["كتابة تناسب بين الأضلاع المتناظرة","جمع الزوايا فقط","ضرب كل الأطوال في ٢ دائمًا","طرح أطوال الأضلاع فقط"],"answer":0,"explanation":"العلاقة الأساسية بين المثلثين المتشابهين هي تناسب الأضلاع المتناظرة.","image":"","sourcePage":48},{"question":"في الشكل الهندسي المرفق، ما الخاصية التي تضمن تشابه المثلثين إذا تساوت زاويتان متناظرتان؟","options":["زاوية–زاوية","ضلع–ضلع–ضلع تطابق","تساوي المحيط","تساوي المساحة"],"answer":0,"explanation":"تشابه زاويتين كافٍ لإثبات تشابه المثلثين.","image":"data:image/webp;base64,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","sourcePage":31},{"question":"المثلث المرفق على شبكة إحداثية قائم الزاوية، كيف تُحسب مساحته؟","options":["نصف حاصل ضرب القاعدة في الارتفاع","القاعدة + الارتفاع","مربع القاعدة","القاعدة × الارتفاع × ٢"],"answer":0,"explanation":"مساحة المثلث = نصف القاعدة × الارتفاع.","image":"data:image/webp;base64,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","sourcePage":31},{"question":"بالنظر إلى المستطيلين في الرسم، ما الخاصية اللازمة لتشابههما؟","options":["تساوي نسبة الطول إلى العرض","تساوي المساحة","تساوي الطول فقط","تساوي المحيط فقط"],"answer":0,"explanation":"تتشابه المستطيلات عندما تتساوى نسبة أبعادهما المتناظرة.","image":"data:image/webp;base64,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","sourcePage":7}];
+
+/* ==================================================================
+   ∑ محرك عرض المعادلات المدمج — لا يحتاج إنترنت
+   (لا حاجة لتعديل ما يلي)
+   ================================================================== */
+const MiniTex = (function(){
+  const SYM = {
+    times:"×", div:"÷", pm:"±", mp:"∓", cdot:"·",
+    le:"≤", leq:"≤", ge:"≥", geq:"≥", ne:"≠", neq:"≠",
+    approx:"≈", equiv:"≡", propto:"∝", infty:"∞",
+    pi:"π", theta:"θ", alpha:"α", beta:"β", gamma:"γ",
+    delta:"δ", Delta:"Δ", lambda:"λ", mu:"μ", sigma:"σ",
+    Sigma:"Σ", omega:"ω", Omega:"Ω", phi:"φ",
+    degree:"°", circ:"°", percent:"٪",
+    rightarrow:"→", to:"→", leftarrow:"←", Rightarrow:"⇒", Leftrightarrow:"⇔",
+    in:"∈", notin:"∉", subset:"⊂", subseteq:"⊆", cup:"∪", cap:"∩",
+    emptyset:"∅", forall:"∀", exists:"∃",
+    angle:"∠", triangle:"△", perp:"⊥", parallel:"∥", cong:"≅", sim:"∼",
+    sum:"∑", prod:"∏", int:"∫",
+    sin:"sin", cos:"cos", tan:"tan", cot:"cot", sec:"sec", csc:"csc",
+    log:"log", ln:"ln", lim:"lim", max:"max", min:"min",
+    ldots:"…", cdots:"⋯", quad:"\u2002", ",":"\u2009"
+  };
+  const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+
+  function compile(src){
+    let i = 0;
+
+    function parseGroup(){
+      while(src[i] === " ") i++;
+      if(src[i] === "{"){ i++; return parseUntil("}"); }
+      if(src[i] === "\\"){
+        i++;
+        let name = "";
+        while(i < src.length && /[a-zA-Z]/.test(src[i])) name += src[i++];
+        if(SYM[name] !== undefined) return SYM[name];
+        return esc(name);
+      }
+      const ch = src[i++] || "";
+      return /[a-zA-Z]/.test(ch) ? "<i>"+ch+"</i>" : esc(ch);
+    }
+
+    function parseUntil(stop){
+      let out = "";
+      while(i < src.length){
+        const c = src[i];
+        if(stop && c === stop){ i++; return out; }
+
+        if(c === "\\"){
+          i++;
+          let name = "";
+          while(i < src.length && /[a-zA-Z]/.test(src[i])) name += src[i++];
+          if(!name){ out += esc(src[i++] || ""); continue; }
+
+          if(name === "frac" || name === "dfrac" || name === "tfrac"){
+            const a = parseGroup(), b = parseGroup();
+            out += '<span class="mfrac"><span class="mnum">'+a+'</span><span class="mden">'+b+'</span></span>';
+          } else if(name === "sqrt"){
+            let root = "";
+            while(src[i] === " ") i++;
+            if(src[i] === "["){ i++; root = parseUntil("]"); }
+            const body = parseGroup();
+            out += '<span class="msqrt">' +
+                   (root ? '<span class="mroot">'+root+'</span>' : "") +
+                   '<span class="mrad">√</span><span class="mbody">'+body+'</span></span>';
+          } else if(name === "text" || name === "mathrm"){
+            out += '<span class="mtext">'+parseGroup()+'</span>';
+          } else if(SYM[name] !== undefined){
+            out += SYM[name];
+          } else {
+            out += esc(name);   // أمر غير معروف: يُعرض كنص
+          }
+        }
+        else if(c === "{"){ out += parseGroup(); }
+        else if(c === "^" || c === "_"){
+          i++;
+          const g = parseGroup();
+          out += (c === "^" ? "<sup>" : "<sub>") + g + (c === "^" ? "</sup>" : "</sub>");
+        }
+        else {
+          out += /[a-zA-Z]/.test(c) ? "<i>"+c+"</i>" : esc(c);
+          i++;
+        }
+      }
+      return out;
+    }
+    return parseUntil(null);
+  }
+
+  /* يحوّل النص الكامل: ما بين $$..$$ معادلة في سطر، وما بين $..$ معادلة داخل النص */
+  function render(text){
+    const parts = String(text).split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+\$)/g);
+    let out = "";
+    for(const p of parts){
+      if(/^\$\$[\s\S]+\$\$$/.test(p))
+        out += '<span class="math mdisplay" dir="ltr">' + compile(p.slice(2,-2)) + "</span>";
+      else if(/^\$[^$\n]+\$$/.test(p))
+        out += '<span class="math" dir="ltr">' + compile(p.slice(1,-1)) + "</span>";
+      else
+        out += p;   // النص العربي/العادي يبقى كما هو (يدعم وسوم HTML بسيطة مثل <b>)
+    }
+    return out;
+  }
+  return { render };
+})();
+
+/* ==================================================================
+   🧠 منطق الاختبار — لا حاجة لتعديل ما يلي
+   ================================================================== */
+(function(){
+  const $ = id => document.getElementById(id);
+  const els = {
+    title:$("quizTitle"), desc:$("quizDesc"),
+    counter:$("counter"), bar:$("barFill"), scoreLive:$("scoreLive"),
+    card:$("quizCard"), qText:$("qText"), qImage:$("qImage"), options:$("options"),
+    feedback:$("feedback"), fbTitle:$("fbTitle"), fbExplain:$("fbExplain"),
+    nextBtn:$("nextBtn"),
+    resultCard:$("resultCard"), finalScore:$("finalScore"), finalTotal:$("finalTotal"),
+    finalPct:$("finalPct"), finalMsg:$("finalMsg"),
+    retryBtn:$("retryBtn"), reviewBtn:$("reviewBtn"),
+    reviewBox:$("reviewBox"), reviewList:$("reviewList"),
+    progress:$("progressWrap")
+  };
+
+  const AR_DIGITS = ["٠","١","٢","٣","٤","٥","٦","٧","٨","٩"];
+  const num = n => CONFIG.arabicDigits
+    ? String(n).replace(/\d/g, d => AR_DIGITS[d])
+    : String(n);
+
+  const KEYS = ["أ","ب","ج","د","هـ","و"];
+  const M = t => MiniTex.render(t);
+
+  let order = [], idx = 0, score = 0, answers = [], locked = false;
+
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i = a.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function start(){
+    order = (CONFIG.shuffleQuestions ? shuffle(QUESTIONS) : QUESTIONS.slice())
+      .map(q => {
+        let optIdx = q.options.map((_, i) => i);
+        if(CONFIG.shuffleOptions) optIdx = shuffle(optIdx);
+        return {
+          src: q,
+          options: optIdx.map(i => q.options[i]),
+          answer: optIdx.indexOf(q.answer)
+        };
+      });
+    idx = 0; score = 0; answers = [];
+    els.resultCard.classList.add("hidden");
+    els.card.classList.remove("hidden");
+    els.progress.classList.remove("hidden");
+    els.reviewBox.classList.add("hidden");
+    render();
+  }
+
+  function render(){
+    const q = order[idx];
+    locked = false;
+
+    els.counter.textContent = "السؤال " + num(idx + 1) + " من " + num(order.length);
+    els.scoreLive.textContent = "النقاط: " + num(score);
+    els.bar.style.width = (idx / order.length * 100) + "%";
+
+    els.qText.innerHTML = M(q.src.question);
+
+    if(q.src.image){
+      els.qImage.src = q.src.image;
+      els.qImage.classList.remove("hidden");
+    } else {
+      els.qImage.classList.add("hidden");
+      els.qImage.removeAttribute("src");
+    }
+
+    els.options.innerHTML = "";
+    q.options.forEach((opt, i) => {
+      const b = document.createElement("button");
+      b.className = "opt";
+      b.type = "button";
+      b.innerHTML = '<span class="key">' + (KEYS[i] || num(i+1)) + '</span><span class="opt-text">' + M(opt) + '</span>';
+      b.addEventListener("click", () => answer(i));
+      els.options.appendChild(b);
+    });
+
+    els.feedback.className = "feedback";
+    els.nextBtn.classList.add("hidden");
+    els.nextBtn.textContent = (idx === order.length - 1) ? "عرض النتيجة 🏁" : "السؤال التالي ←";
+  }
+
+  function answer(i){
+    if(locked) return;
+    locked = true;
+    const q = order[idx];
+    const isCorrect = (i === q.answer);
+    if(isCorrect) score++;
+
+    answers.push({
+      question: q.src.question,
+      sourcePage: q.src.sourcePage,
+      image: q.src.image,
+      chosen: q.options[i],
+      correct: q.options[q.answer],
+      isCorrect
+    });
+
+    const buttons = els.options.querySelectorAll("button.opt");
+    buttons.forEach((b, bi) => {
+      b.disabled = true;
+      if(bi === q.answer) b.classList.add("is-correct");
+      else if(bi === i)   b.classList.add("is-wrong");
+    });
+
+    els.feedback.className = "feedback show " + (isCorrect ? "ok" : "no");
+    els.fbTitle.textContent = isCorrect
+      ? "✅ إجابة صحيحة! أحسنت"
+      : "❌ إجابة غير صحيحة — الإجابة الصحيحة موضّحة باللون الأخضر";
+    els.fbExplain.innerHTML = (CONFIG.showExplanation && q.src.explanation)
+      ? M(q.src.explanation) : "";
+    els.scoreLive.textContent = "النقاط: " + num(score);
+    els.nextBtn.classList.remove("hidden");
+    els.nextBtn.focus({ preventScroll:true });
+  }
+
+  function next(){
+    if(idx < order.length - 1){
+      idx++;
+      render();
+      window.scrollTo({ top:0, behavior:"smooth" });
+    } else {
+      finish();
+    }
+  }
+
+  function finish(){
+    els.card.classList.add("hidden");
+    els.progress.classList.add("hidden");
+    els.resultCard.classList.remove("hidden");
+
+    const total = order.length;
+    const pct = Math.round(score / total * 100);
+    els.finalScore.textContent = num(score);
+    els.finalTotal.textContent = num(total);
+    els.finalPct.textContent = num(pct) + "٪";
+    els.finalMsg.textContent =
+      pct === 100 ? "ممتاز! درجة كاملة 🌟" :
+      pct >= 85   ? "متميز! أداء رائع 👏" :
+      pct >= CONFIG.passMark ? "جيد، ويمكنك التحسّن بالمراجعة 📚" :
+      "تحتاج إلى مزيد من المذاكرة، حاول مرة أخرى 💪";
+
+    els.reviewList.innerHTML = "";
+    answers.forEach((a, i) => {
+      const d = document.createElement("div");
+      d.className = "review-item " + (a.isCorrect ? "good" : "bad");
+      d.innerHTML =
+        '<div class="rq">' + num(i+1) + ". " + M(a.question) + " <small style='color:#71817b'>(ص " + num(a.sourcePage || "—") + ")</small></div>" +
+        (a.image ? '<img src="' + a.image + '" alt="صورة السؤال">' : "") +
+        '<div class="ra">إجابتك: <b class="' + (a.isCorrect ? "ok" : "no") + '">' + M(a.chosen) + "</b>" +
+        (a.isCorrect ? "" : ' — الإجابة الصحيحة: <b class="ok">' + M(a.correct) + "</b>") +
+        "</div>";
+      els.reviewList.appendChild(d);
+    });
+    window.scrollTo({ top:0, behavior:"smooth" });
+  }
+
+  // اختصارات لوحة المفاتيح: الأرقام ١-٦ للاختيار، Enter للتالي
+  document.addEventListener("keydown", e => {
+    if(!els.card.classList.contains("hidden")){
+      const n = parseInt(e.key, 10);
+      if(!locked && n >= 1 && n <= 6){
+        const btn = els.options.querySelectorAll("button.opt")[n-1];
+        if(btn) btn.click();
+      }
+      if(e.key === "Enter" && locked) next();
+    }
+  });
+
+  els.nextBtn.addEventListener("click", next);
+  els.retryBtn.addEventListener("click", start);
+  els.reviewBtn.addEventListener("click", () => els.reviewBox.classList.toggle("hidden"));
+
+  // التهيئة
+  els.title.textContent = CONFIG.title;
+  els.desc.textContent = CONFIG.description + " | عدد الأسئلة: " + num(QUESTIONS.length);
+  document.title = CONFIG.title;
+  start();
+})();
+</script>
+</body>
+</html>
